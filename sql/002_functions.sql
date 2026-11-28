@@ -116,7 +116,7 @@ BEGIN
   END IF;
  END IF;
  RETURN QUERY WITH coordinates AS (
-  SELECT CASE WHEN i=0 THEN lo WHEN i=n-1 THEN hi ELSE lo+(hi-lo)*(i::float8/(n-1)) END AS v
+  SELECT CASE WHEN i=0 THEN lo WHEN i=n-1 THEN hi ELSE (lo::numeric+(hi::numeric-lo::numeric)*i/(n-1))::float8 END AS v
    FROM generate_series(0,n-1) i
   UNION SELECT unnest(extras)
  ) SELECT v,membership(t.type,t.params,v) FROM coordinates WHERE v BETWEEN lo AND hi ORDER BY v;

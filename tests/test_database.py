@@ -84,3 +84,18 @@ def test_technical_failure_rolls_back(db):
     with pytest.raises(TypeError):
         db.import_records([record, object()], 'rollback test')
     assert scalar(db, 'SELECT count(*) FROM import_batches') == before
+
+
+def test_sql_export_scripts(db):
+    import csv
+    import io
+    import subprocess
+    term = next(t for t in db.terms() if t['name'] == 'Тепло')
+    base = ['psql', os.environ['DATABASE_URL'], '-X', '-v', f"term_id={term['id']}",
+            '-v', 'start=0.1', '-v', 'stop=39.9', '-v', 'n=7', '-v', 'features=true', '-f']
+    csv_text = subprocess.check_output(base+['sql/export_csv.sql'], text=True)
+    json_text = subprocess.check_output(base+['sql/export_json.sql'], text=True)
+    points = [[float(row['x']), float(row['mu'])] for row in csv.DictReader(io.StringIO(csv_text))]
+    assert json.loads(json_text)[0]['points'] == points
+    assert [22, 1] in points
+    assert points == db.calculate(term['id'], .1, 39.9, 7, True)['points']

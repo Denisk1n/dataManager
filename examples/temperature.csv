@@ -1,0 +1,4 @@
+variable_name,range_min,range_max,term_name,type,params
+Температура,0,40,Холодно,trapezoidal,"{""a"":0,""b"":0,""c"":10,""d"":18}"
+Температура,0,40,Тепло,triangular,"{""a"":14,""b"":22,""c"":30}"
+Температура,0,40,Жарко,gaussian,"{""center"":34,""sigma"":4}"

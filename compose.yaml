@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: fuzzy_manager
+      POSTGRES_USER: fuzzy_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - fuzzy_data:/var/lib/postgresql/data
+volumes:
+  fuzzy_data:

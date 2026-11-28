@@ -1,0 +1,5 @@
+[
+  {"variable_name":"Температура","range_min":0,"range_max":40,"term_name":"Холодно","type":"trapezoidal","params":{"a":0,"b":0,"c":10,"d":18}},
+  {"variable_name":"Температура","range_min":0,"range_max":40,"term_name":"Тепло","type":"triangular","params":{"a":14,"b":22,"c":30}},
+  {"variable_name":"Температура","range_min":0,"range_max":40,"term_name":"Жарко","type":"gaussian","params":{"center":34,"sigma":4}}
+]

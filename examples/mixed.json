@@ -1,0 +1,4 @@
+[
+ {"variable_name":"Температура","range_min":0,"range_max":40,"term_name":"Тепло","type":"triangular","params":{"a":14,"b":22,"c":30}},
+ {"variable_name":"Температура","range_min":0,"range_max":40,"term_name":"Ошибка","type":"gaussian","params":{"center":22,"sigma":0}}
+]

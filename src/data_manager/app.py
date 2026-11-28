@@ -19,9 +19,9 @@ from data_manager.files import COLUMNS, normalization_candidates, read_definitio
 
 def guarded(method):
     @wraps(method)
-    def call(self, *args):
+    def call(self):
         try:
-            return method(self, *args)
+            return method(self)
         except Exception as error:
             # Never display connection strings or database diagnostics with credentials.
             message = str(error)

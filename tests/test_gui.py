@@ -1,7 +1,7 @@
 import os
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-from PyQt5.QtWidgets import QApplication
+from PyQt5.QtWidgets import QApplication, QPushButton
 from data_manager.app import MainWindow, CsvPreview
 
 
@@ -20,11 +20,15 @@ def test_window_and_preview():
     window = MainWindow(DemoDatabase())
     app.processEvents()
     assert window.terms.currentText() == 'Тепло'
-    window.plot()
+    next(button for button in window.findChildren(QPushButton)
+         if button.text() == 'Построить').click()
     assert window.export.isEnabled()
     assert window.result['points'][1] == [22, 1]
     window.select_term()
     assert window.result is None and not window.export.isEnabled()
+    next(button for button in window.findChildren(QPushButton)
+         if button.text() == 'Обновить').click()
+    assert window.terms.currentText() == 'Тепло'
     preview = CsvPreview('examples/temperature.csv')
     assert preview.table.rowCount() == 3
     assert preview.options()['mapping']['params'] == 'params'

@@ -1,4 +1,5 @@
 import os
+from contextlib import contextmanager
 
 import psycopg2
 from psycopg2.extras import Json, RealDictCursor
@@ -8,8 +9,14 @@ class Database:
     def __init__(self, dsn=None):
         self.dsn = dsn or os.environ.get('DATABASE_URL', 'postgresql://localhost:5432/fuzzy_manager')
 
+    @contextmanager
     def connect(self):
-        return psycopg2.connect(self.dsn, connect_timeout=5)
+        connection = psycopg2.connect(self.dsn, connect_timeout=5)
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def terms(self):
         with self.connect() as connection:

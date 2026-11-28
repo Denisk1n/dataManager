@@ -8,6 +8,6 @@ GRANT USAGE ON SCHEMA public TO fuzzy_admin,fuzzy_app;
 GRANT SELECT,INSERT,UPDATE,DELETE ON linguistic_variables,fuzzy_terms,import_batches,import_records,operation_log TO fuzzy_admin;
 GRANT SELECT ON linguistic_variables,fuzzy_terms,import_batches,import_records,operation_log TO fuzzy_app;
 GRANT INSERT ON linguistic_variables,fuzzy_terms,import_batches,import_records,operation_log TO fuzzy_app;
-GRANT UPDATE ON fuzzy_terms,import_records TO fuzzy_app;
+GRANT UPDATE ON linguistic_variables,fuzzy_terms,import_records TO fuzzy_app;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO fuzzy_admin,fuzzy_app;
 COMMIT;

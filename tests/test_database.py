@@ -99,3 +99,19 @@ def test_sql_export_scripts(db):
     assert json.loads(json_text)[0]['points'] == points
     assert [22, 1] in points
     assert points == db.calculate(term['id'], .1, 39.9, 7, True)['points']
+
+
+def test_application_role(db):
+    with db.connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT EXISTS(SELECT FROM pg_roles WHERE rolname='fuzzy_app')")
+        if not cur.fetchone()[0]:
+            pytest.skip('Optional role script not installed')
+        cur.execute('SET LOCAL ROLE fuzzy_app')
+        cur.execute("INSERT INTO import_batches(source) VALUES('role test') RETURNING id")
+        batch = cur.fetchone()[0]
+        record = json.loads(Path('examples/temperature.json').read_text())[0]
+        cur.execute('SELECT import_record(%s,1,%s::jsonb)', (batch, json.dumps(record)))
+        assert cur.fetchone()[0] is None
+        cur.execute('SELECT count(*) FROM operation_log')
+        assert cur.fetchone()[0] > 0
+        conn.rollback()

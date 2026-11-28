@@ -1,18 +1,19 @@
 import csv
 import io
-import json
 import sys
 from functools import wraps
 from pathlib import Path
 
-from PyQt5.QtCore import QTimer
+from PyQt5.QtCore import QTimer, Qt, QSize
+from PyQt5.QtGui import QColor, QIcon, QPainter
 from PyQt5.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
-    QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout,
+    QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QFrame, QScrollArea, QSizePolicy,
     QLabel, QMainWindow, QMessageBox, QPushButton, QSpinBox, QSplitter,
     QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget)
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg, NavigationToolbar2QT
 from matplotlib.figure import Figure
 
+from data_manager.theme import apply_theme
 from data_manager.database import Database
 from data_manager.files import COLUMNS, normalization_candidates, read_definitions, write_points
 
@@ -117,63 +118,190 @@ class CsvPreview(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self, database=None):
         super().__init__()
+        apply_theme(QApplication.instance())
         self.database = database or Database()
         self.result = None
         self.setWindowTitle('Data Manager — нечёткие множества')
-        self.resize(1100, 720)
+        self.resize(1240, 840)
+        self.setMinimumSize(980, 720)
         root = QWidget()
+        root.setObjectName('root')
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
-        buttons = QHBoxLayout()
-        for title, action in [('Импорт CSV / JSON', self.import_file), ('Обновить', self.reload), ('Журнал', self.show_logs)]:
+        layout.setContentsMargins(28, 24, 28, 12)
+        layout.setSpacing(24)
+
+        header = QHBoxLayout()
+        identity = QVBoxLayout()
+        identity.setSpacing(4)
+        brand = QLabel('Data Manager')
+        brand.setObjectName('brand')
+        subtitle = QLabel('Исследуйте нечёткие множества')
+        subtitle.setObjectName('subtitle')
+        identity.addWidget(brand)
+        identity.addWidget(subtitle)
+        header.addLayout(identity)
+        header.addStretch()
+        for title, action in [('Журнал', self.show_logs), ('Обновить', self.reload), ('Импорт CSV / JSON', self.import_file)]:
             button = QPushButton(title)
+            if title.startswith('Импорт'):
+                button.setObjectName('primary')
             button.clicked.connect(action)
-            buttons.addWidget(button)
-        buttons.addStretch()
-        layout.addLayout(buttons)
+            header.addWidget(button)
+        layout.addLayout(header)
+
         splitter = QSplitter()
-        layout.addWidget(splitter)
-        panel = QWidget()
-        form = QFormLayout(panel)
+        splitter.setChildrenCollapsible(False)
+        splitter.setHandleWidth(16)
+        layout.addWidget(splitter, 1)
+        panel = QFrame()
+        panel.setObjectName('card')
+        panel.setMinimumWidth(310)
+        panel.setMaximumWidth(390)
+        sidebar = QVBoxLayout(panel)
+        sidebar.setContentsMargins(20, 22, 20, 20)
+        sidebar.setSpacing(16)
+        title = QLabel('Настройка графика')
+        title.setObjectName('section')
+        sidebar.addWidget(title)
+        hint = QLabel('Выберите переменную и функцию принадлежности')
+        hint.setObjectName('hint')
+        hint.setWordWrap(True)
+        sidebar.addWidget(hint)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        contents = QWidget()
+        contents.setStyleSheet('background: transparent;')
+        form = QVBoxLayout(contents)
+        form.setContentsMargins(0, 0, 4, 0)
+        form.setSpacing(9)
+
+        def label(text):
+            item = QLabel(text)
+            item.setObjectName('eyebrow')
+            form.addWidget(item)
+
         self.variables = QComboBox()
         self.terms = QComboBox()
-        form.addRow('Переменная', self.variables)
-        form.addRow('Терм', self.terms)
+        for combo in (self.variables, self.terms):
+            combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(12)
+            combo.view().setMinimumWidth(320)
+        label('ПЕРЕМЕННАЯ')
+        form.addWidget(self.variables)
+        form.addSpacing(5)
+        label('ТЕРМ · КРИТЕРИЙ ПРИНАДЛЕЖНОСТИ')
+        form.addWidget(self.terms)
+        self.function_type = QLabel('Функция не выбрана')
+        self.function_type.setObjectName('hint')
+        form.addWidget(self.function_type)
         self.parameters = QTextEdit()
         self.parameters.setReadOnly(True)
-        self.parameters.setMaximumHeight(180)
-        form.addRow('Параметры', self.parameters)
+        self.parameters.setMinimumHeight(100)
+        self.parameters.setMaximumHeight(116)
+        form.addWidget(self.parameters)
+        form.addSpacing(10)
+        label('ДИАПАЗОН ЗНАЧЕНИЙ')
         self.start, self.stop = QDoubleSpinBox(), QDoubleSpinBox()
         for spin in (self.start, self.stop):
             spin.setRange(-1e12, 1e12)
             spin.setDecimals(8)
+            spin.setMinimumWidth(0)
+            spin.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        limits = QHBoxLayout()
+        for text, spin in [('От', self.start), ('До', self.stop)]:
+            column = QVBoxLayout()
+            caption = QLabel(text)
+            caption.setObjectName('hint')
+            column.addWidget(caption)
+            column.addWidget(spin)
+            limits.addLayout(column)
+        form.addLayout(limits)
+        form.addSpacing(6)
+        label('ТОЧЕК В БАЗОВОЙ СЕТКЕ')
         self.count = QSpinBox()
         self.count.setRange(2, 100000)
         self.count.setValue(41)
-        form.addRow('Начало', self.start)
-        form.addRow('Конец', self.stop)
-        form.addRow('Точек N', self.count)
+        form.addWidget(self.count)
         self.features = QCheckBox('Добавить характерные точки')
         self.features.setChecked(True)
-        form.addRow(self.features)
+        self.features.setToolTip('Добавляет вершины, границы и исходные точки табличной функции. Итоговых точек может быть больше N.')
+        form.addWidget(self.features)
+        form.addStretch()
+        scroll.setWidget(contents)
+        sidebar.addWidget(scroll, 1)
         plot = QPushButton('Построить')
+        plot.setObjectName('primary')
+        plot.setMinimumHeight(26)
         plot.clicked.connect(self.plot)
-        form.addRow(plot)
+        sidebar.addWidget(plot)
+        splitter.addWidget(panel)
+
+        graph = QFrame()
+        graph.setObjectName('card')
+        graph_layout = QVBoxLayout(graph)
+        graph_layout.setContentsMargins(24, 22, 24, 18)
+        graph_layout.setSpacing(12)
+        graph_header = QHBoxLayout()
+        graph_title = QVBoxLayout()
+        graph_title.setSpacing(4)
+        title = QLabel('Функция принадлежности')
+        title.setObjectName('section')
+        self.graph_caption = QLabel('Выберите терм и постройте график')
+        self.graph_caption.setObjectName('hint')
+        self.graph_caption.setWordWrap(True)
+        graph_title.addWidget(title)
+        graph_title.addWidget(self.graph_caption)
+        graph_header.addLayout(graph_title, 1)
+        self.point_badge = QLabel('Нет расчёта')
+        self.point_badge.setObjectName('badge')
+        graph_header.addWidget(self.point_badge, 0, Qt.AlignTop)
+        graph_layout.addLayout(graph_header)
+        self.figure = Figure(facecolor='white')
+        self.canvas = FigureCanvasQTAgg(self.figure)
+        self.canvas.setMinimumWidth(420)
+        self.canvas.setMinimumHeight(300)
+        self.empty_state = QLabel('График появится здесь\n\nВыберите переменную и терм слева,\nзатем нажмите «Построить».')
+        self.empty_state.setAlignment(Qt.AlignCenter)
+        self.empty_state.setObjectName('hint')
+        graph_layout.addWidget(self.empty_state, 1)
+        graph_layout.addWidget(self.canvas, 1)
+        self.toolbar = NavigationToolbar2QT(self.canvas, self)
+        self.toolbar.setIconSize(QSize(16, 16))
+        for action in self.toolbar.actions():
+            if not action.icon().isNull():
+                pixmap = action.icon().pixmap(32, 32)
+                painter = QPainter(pixmap)
+                painter.setCompositionMode(QPainter.CompositionMode_SourceIn)
+                painter.fillRect(pixmap.rect(), QColor('#555e68'))
+                painter.end()
+                action.setIcon(QIcon(pixmap))
+        self.toolbar.setMaximumHeight(38)
+        graph_layout.addWidget(self.toolbar)
+        line = QFrame()
+        line.setFixedHeight(1)
+        line.setStyleSheet('background: #eceef0;')
+        graph_layout.addWidget(line)
+        exports = QHBoxLayout()
+        export_label = QLabel('Экспорт результата')
+        export_label.setObjectName('hint')
+        graph_layout.addWidget(export_label)
+        exports.addStretch()
         self.export = QPushButton('Сохранить точки CSV / JSON')
         self.export.clicked.connect(self.export_file)
-        form.addRow(self.export)
+        exports.addWidget(self.export)
         self.image = QPushButton('Сохранить график PNG / SVG / PDF')
         self.image.clicked.connect(self.export_image)
-        form.addRow(self.image)
-        splitter.addWidget(panel)
-        graph = QWidget()
-        graph_layout = QVBoxLayout(graph)
-        self.figure = Figure()
-        self.canvas = FigureCanvasQTAgg(self.figure)
-        graph_layout.addWidget(NavigationToolbar2QT(self.canvas, self))
-        graph_layout.addWidget(self.canvas)
+        exports.addWidget(self.image)
+        graph_layout.addLayout(exports)
         splitter.addWidget(graph)
+        splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
+        splitter.setSizes([340, 820])
+        self.statusBar().setSizeGripEnabled(False)
+        self.statusBar().showMessage('Готово к работе · Расчёт выполняется в PostgreSQL')
         self.variables.currentIndexChanged.connect(self.select_variable)
         self.terms.currentIndexChanged.connect(self.select_term)
         self.all_terms = []
@@ -185,23 +313,35 @@ class MainWindow(QMainWindow):
         self.export.setEnabled(False)
         self.image.setEnabled(False)
         self.figure.clear()
+        self.canvas.hide()
+        self.toolbar.hide()
+        self.empty_state.show()
+        self.point_badge.setText('Нет расчёта')
+        self.graph_caption.setText('Выберите терм и постройте график')
         self.canvas.draw_idle()
 
     @guarded
     def reload(self):
+        selected = self.variables.currentText()
         self.all_terms = self.database.terms()
         self.variables.blockSignals(True)
         self.variables.clear()
         self.variables.addItems(sorted({t['variable_name'] for t in self.all_terms}))
+        preferred = selected or 'Температура'
+        if self.variables.findText(preferred) >= 0:
+            self.variables.setCurrentText(preferred)
         self.variables.blockSignals(False)
         self.select_variable()
 
     def select_variable(self):
+        selected = self.terms.currentText()
         self.terms.blockSignals(True)
         self.terms.clear()
         for term in self.all_terms:
             if term['variable_name'] == self.variables.currentText():
                 self.terms.addItem(term['name'], term)
+        if self.terms.findText(selected) >= 0:
+            self.terms.setCurrentText(selected)
         self.terms.blockSignals(False)
         self.select_term()
 
@@ -209,8 +349,23 @@ class MainWindow(QMainWindow):
         self.invalidate()
         term = self.terms.currentData()
         self.parameters.clear()
+        self.function_type.setText('Функция не выбрана')
         if term:
-            self.parameters.setPlainText(term['type']+'\n'+json.dumps(term['params'], ensure_ascii=False, indent=2))
+            names = {'triangular': 'Треугольная функция', 'trapezoidal': 'Трапециевидная функция',
+                     'gaussian': 'Гауссова функция', 'tabular': 'Табличная функция'}
+            self.function_type.setText(names.get(term['type'], term['type']))
+            params = term['params']
+            if term['type'] == 'tabular':
+                points = params['points']
+                text = f"Исходных точек: {len(points)}\nДиапазон: {points[0][0]:g} … {points[-1][0]:g}\nЛинейная интерполяция между точками"
+            else:
+                labels = {'a': 'a · левая граница', 'b': 'b · начало максимума',
+                          'c': 'c · конец максимума', 'd': 'd · правая граница',
+                          'center': 'Центр', 'sigma': 'Ширина (σ)'}
+                if term['type'] == 'triangular':
+                    labels.update(b='b · вершина', c='c · правая граница')
+                text = '\n'.join(f'{labels.get(key, key)}: {value:g}' for key, value in sorted(params.items()))
+            self.parameters.setPlainText(text)
             self.start.setValue(term['range_min'])
             self.stop.setValue(term['range_max'])
 
@@ -224,13 +379,25 @@ class MainWindow(QMainWindow):
                                               self.count.value(), self.features.isChecked())
         axes = self.figure.add_subplot(111)
         x, y = zip(*self.result['points'])
-        axes.plot(x, y, color='black')
-        axes.set_title(self.result['variable_name']+' / '+self.result['term_name'])
-        axes.set_xlabel('x')
-        axes.set_ylabel('μ(x)')
-        axes.set_ylim(-.05, 1.05)
-        axes.grid(alpha=.2)
-        self.figure.tight_layout()
+        axes.plot(x, y, color='#343c45', linewidth=2.2, solid_capstyle='round')
+        axes.fill_between(x, y, color='#edf0f3', alpha=0.85)
+        axes.set_xlabel('Значение переменной', color='#73777c', labelpad=14, fontsize=10)
+        axes.set_ylabel('Степень принадлежности μ(x)', color='#73777c', labelpad=12, fontsize=10)
+        axes.set_ylim(-.025, 1.075)
+        axes.set_xlim(self.start.value(), self.stop.value())
+        axes.set_axisbelow(True)
+        axes.grid(color='#e9ecf0', linewidth=.8)
+        axes.tick_params(colors='#73777c', labelsize=9, length=0, pad=8)
+        for side in ('top', 'right'):
+            axes.spines[side].set_visible(False)
+        for side in ('left', 'bottom'):
+            axes.spines[side].set_color('#e1e5e9')
+        self.figure.tight_layout(pad=2)
+        self.empty_state.hide()
+        self.canvas.show()
+        self.toolbar.show()
+        self.graph_caption.setText(self.result['variable_name']+'  /  '+self.result['term_name'])
+        self.point_badge.setText(f'{len(x):,} точек'.replace(',', ' '))
         self.canvas.draw()
         self.export.setEnabled(True)
         self.image.setEnabled(True)

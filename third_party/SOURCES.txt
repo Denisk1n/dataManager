@@ -1,0 +1,12 @@
+PostgreSQL runtime source: Postgres.app v3.0, PostgreSQL 17 component only.
+https://github.com/PostgresApp/PostgresApp/releases/tag/v3.0
+
+PostgreSQL license: https://github.com/postgres/postgres/blob/REL_17_STABLE/COPYRIGHT
+Zstandard license: https://github.com/facebook/zstd/blob/v1.5.7/LICENSE
+LZ4 license: https://github.com/lz4/lz4/blob/v1.10.0/lib/LICENSE
+OpenSSL license: https://github.com/openssl/openssl/blob/openssl-3.5.0/LICENSE.txt
+ICU license and third-party notices: https://github.com/unicode-org/icu/blob/release-75-1/LICENSE
+libxml2 license: https://github.com/GNOME/libxml2/blob/v2.14.1/Copyright
+
+Only dependencies of postgres, initdb, pg_ctl PL/pgSQL and the built-in Snowball dictionary are copied.
+PostGIS and the Postgres.app GUI are not included.

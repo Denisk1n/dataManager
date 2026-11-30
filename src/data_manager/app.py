@@ -124,10 +124,11 @@ class CsvPreview(QDialog):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, database=None):
+    def __init__(self, database=None, embedded=False):
         super().__init__()
         apply_theme(QApplication.instance())
         self.database = database or Database()
+        self.embedded = embedded
         self.result = None
         self.setWindowTitle('Data Manager — нечёткие множества')
         self.setWindowIcon(QIcon(str(Path(__file__).parent / 'assets' / 'icon.png')))
@@ -152,6 +153,8 @@ class MainWindow(QMainWindow):
         header.addLayout(identity)
         header.addStretch()
         for title, action in [('Подключение', self.configure_connection), ('Журнал', self.show_logs), ('Обновить', self.reload), ('Импорт CSV / JSON', self.import_file)]:
+            if embedded and title == 'Подключение':
+                title = 'Локальная база'
             button = QPushButton(title)
             if title.startswith('Импорт'):
                 button.setObjectName('primary')
@@ -310,7 +313,8 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([340, 820])
         self.statusBar().setSizeGripEnabled(False)
-        self.statusBar().showMessage('Готово к работе · Расчёт выполняется в PostgreSQL')
+        self.statusBar().showMessage('Готово к работе · Встроенная база на этом Mac' if embedded
+                                     else 'Готово к работе · Расчёт выполняется в PostgreSQL')
         self.variables.currentIndexChanged.connect(self.select_variable)
         self.terms.currentIndexChanged.connect(self.select_term)
         self.all_terms = []
@@ -318,6 +322,11 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(0, self.reload)
 
     def configure_connection(self):
+        if self.embedded:
+            QMessageBox.information(self, 'Локальная база',
+                'База данных встроена в приложение и запускается автоматически.\n'
+                'Ваши данные сохраняются на этом Mac между запусками.')
+            return
         dialog = ConnectionDialog(self.database.dsn, self)
         if dialog.exec_() == QDialog.Accepted:
             self.database = Database(dialog.dsn)
@@ -478,6 +487,12 @@ def main():
     app.setApplicationName('DataManager')
     app.setApplicationDisplayName('Data Manager')
     app.setWindowIcon(QIcon(str(Path(__file__).parent / 'assets' / 'icon.png')))
-    window = MainWindow(Database(os.environ.get('DATABASE_URL') or saved_dsn()))
-    window.show()
+    if getattr(sys, 'frozen', False):
+        from data_manager.startup import start_desktop
+        apply_theme(app)
+        if not start_desktop(app, MainWindow):
+            return
+    else:
+        window = MainWindow(Database(os.environ.get('DATABASE_URL') or saved_dsn()))
+        window.show()
     sys.exit(app.exec_())

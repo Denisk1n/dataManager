@@ -27,6 +27,7 @@ files = [
     "src/data_manager/__init__.py",
     "src/data_manager/app.py",
     "src/data_manager/database.py",
+    "src/data_manager/connection.py",
     "src/data_manager/files.py",
     "src/data_manager/theme.py",
     "sql/001_schema.sql",
@@ -35,3 +36,6 @@ files = [
     "sql/004_demo.sql",
     "README.md",
 ]
+
+[tool.setuptools.package-data]
+data_manager = ["assets/*.svg", "assets/*.png", "assets/*.icns"]

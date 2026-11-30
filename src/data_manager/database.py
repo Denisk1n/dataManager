@@ -46,7 +46,7 @@ class Database:
                                (term_id, start, stop, count, features))
                 result = cursor.fetchone()[0]
                 if result is None:
-                    raise ValueError('Оценка не найдена. Обновите список.')
+                    raise ValueError('Терма не найдена. Обновите список.')
                 return result
 
     def logs(self):

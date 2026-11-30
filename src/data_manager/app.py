@@ -174,7 +174,7 @@ class MainWindow(QMainWindow):
         title = QLabel('Настройка графика')
         title.setObjectName('section')
         sidebar.addWidget(title)
-        hint = QLabel('Выберите измеряемую величину и оценку')
+        hint = QLabel('Выберите измеряемую величину и терму')
         hint.setObjectName('hint')
         hint.setWordWrap(True)
         sidebar.addWidget(hint)
@@ -202,7 +202,7 @@ class MainWindow(QMainWindow):
         label('ИЗМЕРЯЕМАЯ ВЕЛИЧИНА')
         form.addWidget(self.variables)
         form.addSpacing(5)
-        label('ОЦЕНКА')
+        label('ТЕРМА (КРИТЕРИЙ ОЦЕНКИ)')
         form.addWidget(self.terms)
         self.function_type = QLabel('Функция не выбрана')
         self.function_type.setObjectName('hint')
@@ -259,7 +259,7 @@ class MainWindow(QMainWindow):
         graph_title.setSpacing(4)
         title = QLabel('Функция принадлежности')
         title.setObjectName('section')
-        self.graph_caption = QLabel('Выберите оценку и постройте график')
+        self.graph_caption = QLabel('Выберите терму и постройте график')
         self.graph_caption.setObjectName('hint')
         self.graph_caption.setWordWrap(True)
         graph_title.addWidget(title)
@@ -273,7 +273,7 @@ class MainWindow(QMainWindow):
         self.canvas = FigureCanvasQTAgg(self.figure)
         self.canvas.setMinimumWidth(420)
         self.canvas.setMinimumHeight(300)
-        self.empty_state = QLabel('График появится здесь\n\nВыберите измеряемую величину и оценку слева,\nзатем нажмите «Построить».')
+        self.empty_state = QLabel('График появится здесь\n\nВыберите измеряемую величину и терму слева,\nзатем нажмите «Построить».')
         self.empty_state.setAlignment(Qt.AlignCenter)
         self.empty_state.setObjectName('hint')
         graph_layout.addWidget(self.empty_state, 1)
@@ -337,7 +337,7 @@ class MainWindow(QMainWindow):
         self.toolbar.hide()
         self.empty_state.show()
         self.point_badge.setText('Нет расчёта')
-        self.graph_caption.setText('Выберите оценку и постройте график')
+        self.graph_caption.setText('Выберите терму и постройте график')
         self.canvas.draw_idle()
 
     @guarded
@@ -393,7 +393,7 @@ class MainWindow(QMainWindow):
     def plot(self):
         term = self.terms.currentData()
         if not term:
-            raise ValueError('Сначала импортируйте определения оценок')
+            raise ValueError('Сначала импортируйте определения терм')
         self.invalidate()
         self.result = self.database.calculate(term['id'], self.start.value(), self.stop.value(),
                                               self.count.value(), self.features.isChecked())
@@ -437,7 +437,7 @@ class MainWindow(QMainWindow):
         records = read_definitions(path, **options)
         proposals = normalization_candidates(records)
         if proposals and QMessageBox.question(self, 'Нормирование',
-                f'У {len(proposals)} табличных оценок mu вне [0,1]. Применить (mu−min)/(max−min)?\n'
+                f'У {len(proposals)} табличных терм mu вне [0,1]. Применить (mu−min)/(max−min)?\n'
                 'При отказе БД отклонит эти записи.') == QMessageBox.Yes:
             for index, points in proposals:
                 records[index]['params']['points'] = points

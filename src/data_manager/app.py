@@ -1,5 +1,8 @@
 import csv
 import io
+import os
+
+import psycopg2
 import sys
 from functools import wraps
 from pathlib import Path
@@ -14,6 +17,7 @@ from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg, NavigationTool
 from matplotlib.figure import Figure
 
 from data_manager.theme import apply_theme
+from data_manager.connection import ConnectionDialog, saved_dsn
 from data_manager.database import Database
 from data_manager.files import COLUMNS, normalization_candidates, read_definitions, write_points
 
@@ -24,6 +28,10 @@ def guarded(method):
         try:
             return method(self)
         except Exception as error:
+            if isinstance(error, psycopg2.OperationalError):
+                self.statusBar().showMessage('Нет подключения к базе данных')
+                self.configure_connection()
+                return
             # Never display connection strings or database diagnostics with credentials.
             message = str(error)
             if method.__name__ in ('reload', 'plot', 'show_logs'):
@@ -122,6 +130,7 @@ class MainWindow(QMainWindow):
         self.database = database or Database()
         self.result = None
         self.setWindowTitle('Data Manager — нечёткие множества')
+        self.setWindowIcon(QIcon(str(Path(__file__).parent / 'assets' / 'icon.png')))
         self.resize(1240, 840)
         self.setMinimumSize(980, 720)
         root = QWidget()
@@ -142,7 +151,7 @@ class MainWindow(QMainWindow):
         identity.addWidget(subtitle)
         header.addLayout(identity)
         header.addStretch()
-        for title, action in [('Журнал', self.show_logs), ('Обновить', self.reload), ('Импорт CSV / JSON', self.import_file)]:
+        for title, action in [('Подключение', self.configure_connection), ('Журнал', self.show_logs), ('Обновить', self.reload), ('Импорт CSV / JSON', self.import_file)]:
             button = QPushButton(title)
             if title.startswith('Импорт'):
                 button.setObjectName('primary')
@@ -308,6 +317,13 @@ class MainWindow(QMainWindow):
         self.invalidate()
         QTimer.singleShot(0, self.reload)
 
+    def configure_connection(self):
+        dialog = ConnectionDialog(self.database.dsn, self)
+        if dialog.exec_() == QDialog.Accepted:
+            self.database = Database(dialog.dsn)
+            self.reload()
+            self.statusBar().showMessage('База подключена · Настройки сохранены')
+
     def invalidate(self):
         self.result = None
         self.export.setEnabled(False)
@@ -459,6 +475,9 @@ class MainWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    window = MainWindow()
+    app.setApplicationName('DataManager')
+    app.setApplicationDisplayName('Data Manager')
+    app.setWindowIcon(QIcon(str(Path(__file__).parent / 'assets' / 'icon.png')))
+    window = MainWindow(Database(os.environ.get('DATABASE_URL') or saved_dsn()))
     window.show()
     sys.exit(app.exec_())

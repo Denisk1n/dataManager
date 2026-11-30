@@ -1,0 +1,362 @@
+[
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 01",
+    "type": "triangular",
+    "params": {
+      "a": 1,
+      "b": 5,
+      "c": 9
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 02",
+    "type": "trapezoidal",
+    "params": {
+      "a": 4,
+      "b": 7,
+      "c": 9,
+      "d": 12
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 03",
+    "type": "gaussian",
+    "params": {
+      "center": 11,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 04",
+    "type": "triangular",
+    "params": {
+      "a": 10,
+      "b": 14,
+      "c": 18
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 05",
+    "type": "trapezoidal",
+    "params": {
+      "a": 13,
+      "b": 16,
+      "c": 18,
+      "d": 21
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 06",
+    "type": "gaussian",
+    "params": {
+      "center": 20,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 07",
+    "type": "triangular",
+    "params": {
+      "a": 19,
+      "b": 23,
+      "c": 27
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 08",
+    "type": "trapezoidal",
+    "params": {
+      "a": 22,
+      "b": 25,
+      "c": 27,
+      "d": 30
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 09",
+    "type": "gaussian",
+    "params": {
+      "center": 29,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 10",
+    "type": "triangular",
+    "params": {
+      "a": 28,
+      "b": 32,
+      "c": 36
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 11",
+    "type": "trapezoidal",
+    "params": {
+      "a": 31,
+      "b": 34,
+      "c": 36,
+      "d": 39
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 12",
+    "type": "gaussian",
+    "params": {
+      "center": 38,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 13",
+    "type": "triangular",
+    "params": {
+      "a": 37,
+      "b": 41,
+      "c": 45
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 14",
+    "type": "trapezoidal",
+    "params": {
+      "a": 40,
+      "b": 43,
+      "c": 45,
+      "d": 48
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 15",
+    "type": "gaussian",
+    "params": {
+      "center": 47,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 16",
+    "type": "triangular",
+    "params": {
+      "a": 46,
+      "b": 50,
+      "c": 54
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 17",
+    "type": "trapezoidal",
+    "params": {
+      "a": 49,
+      "b": 52,
+      "c": 54,
+      "d": 57
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 18",
+    "type": "gaussian",
+    "params": {
+      "center": 56,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 19",
+    "type": "triangular",
+    "params": {
+      "a": 55,
+      "b": 59,
+      "c": 63
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 20",
+    "type": "trapezoidal",
+    "params": {
+      "a": 58,
+      "b": 61,
+      "c": 63,
+      "d": 66
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 21",
+    "type": "gaussian",
+    "params": {
+      "center": 65,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 22",
+    "type": "triangular",
+    "params": {
+      "a": 64,
+      "b": 68,
+      "c": 72
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 23",
+    "type": "trapezoidal",
+    "params": {
+      "a": 67,
+      "b": 70,
+      "c": 72,
+      "d": 75
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 24",
+    "type": "gaussian",
+    "params": {
+      "center": 74,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 25",
+    "type": "triangular",
+    "params": {
+      "a": 73,
+      "b": 77,
+      "c": 81
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 26",
+    "type": "trapezoidal",
+    "params": {
+      "a": 76,
+      "b": 79,
+      "c": 81,
+      "d": 84
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 27",
+    "type": "gaussian",
+    "params": {
+      "center": 83,
+      "sigma": 2
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 28",
+    "type": "triangular",
+    "params": {
+      "a": 82,
+      "b": 86,
+      "c": 90
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 29",
+    "type": "trapezoidal",
+    "params": {
+      "a": 85,
+      "b": 88,
+      "c": 90,
+      "d": 93
+    }
+  },
+  {
+    "variable_name": "Проверка импорта 30",
+    "range_min": 0,
+    "range_max": 100,
+    "term_name": "Терм 30",
+    "type": "gaussian",
+    "params": {
+      "center": 92,
+      "sigma": 2
+    }
+  }
+]

@@ -72,7 +72,7 @@ def test_large_files_through_qt(monkeypatch, tmp_path):
         click('Сохранить точки CSV / JSON')
     with (tmp_path/'points.csv').open(encoding='utf-8', newline='') as stream:
         csv_points = [[float(row['x']), float(row['mu'])] for row in csv.DictReader(stream)]
-    assert csv_points == expected == json.loads((tmp_path/'points.json').read_text())[0]['points']
+    assert csv_points == expected == json.loads((tmp_path/'points.json').read_text(encoding='utf-8'))[0]['points']
     for extension in ('png', 'svg', 'pdf'):
         destination = tmp_path/f'graph.{extension}'
         monkeypatch.setattr(QFileDialog, 'getSaveFileName', lambda *args, p=destination: (str(p), ''))

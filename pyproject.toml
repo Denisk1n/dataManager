@@ -40,4 +40,4 @@ files = [
 ]
 
 [tool.setuptools.package-data]
-data_manager = ["assets/*.svg", "assets/*.png", "assets/*.icns"]
+data_manager = ["assets/*.svg", "assets/*.png", "assets/*.icns", "assets/*.ico"]

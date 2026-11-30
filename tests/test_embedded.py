@@ -18,19 +18,25 @@ def test_embedded_database_lifecycle(tmp_path):
         assert [22, 1] in db.calculate(term['id'], 0, 40, 41, True)['points']
         with db.connect() as conn, conn.cursor() as cur:
             cur.execute('SHOW listen_addresses')
-            assert cur.fetchone()[0] == ''
+            assert cur.fetchone()[0] == ('127.0.0.1' if os.name == 'nt' else '')
             cur.execute('SELECT version()')
             assert cur.fetchone()[0].startswith('PostgreSQL 17.')
         record = dict(variable_name='Persistent data', range_min=0, range_max=10,
                       term_name='Peak', type='triangular', params={'a': 0, 'b': 5, 'c': 10})
         assert db.import_records([record], 'embedded test') == (1, [])
+        if os.name == 'nt':
+            from psycopg2.extensions import make_dsn
+            with pytest.raises(psycopg2.OperationalError):
+                psycopg2.connect(make_dsn(dsn, password='incorrect-test-password'), connect_timeout=2)
+            assert not (server.storage/'init-password.tmp').exists()
         server.stop()
         with pytest.raises(psycopg2.OperationalError):
             with db.connect():
                 pass
         server.start()
         assert any(t['name'] == 'Peak' for t in db.terms())
-        assert oct(server.socket.stat().st_mode & 0o777) == '0o700'
+        if os.name != 'nt':
+            assert oct(server.socket.stat().st_mode & 0o777) == '0o700'
     finally:
         server.stop()
 
@@ -49,7 +55,7 @@ def test_missing_runtime_preserves_existing_data(tmp_path):
 def test_incompatible_cluster_is_not_reinitialized(tmp_path):
     runtime = tmp_path/'runtime'
     (runtime/'bin').mkdir(parents=True)
-    (runtime/'bin'/'postgres').touch()
+    (runtime/'bin'/('postgres.exe' if os.name == 'nt' else 'postgres')).touch()
     storage = tmp_path/'storage'
     data = storage/'postgres17'
     data.mkdir(parents=True)

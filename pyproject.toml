@@ -28,6 +28,8 @@ files = [
     "src/data_manager/app.py",
     "src/data_manager/database.py",
     "src/data_manager/connection.py",
+    "src/data_manager/embedded.py",
+    "src/data_manager/startup.py",
     "src/data_manager/files.py",
     "src/data_manager/theme.py",
     "sql/001_schema.sql",

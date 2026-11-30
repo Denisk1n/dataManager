@@ -1,0 +1,60 @@
+import os
+from pathlib import Path
+
+import psycopg2
+import pytest
+
+from data_manager.database import Database
+from data_manager.embedded import EmbeddedPostgres
+
+
+@pytest.mark.skipif(not os.environ.get('BUNDLED_POSTGRES_RUNTIME'), reason='PostgreSQL macOS runtime not supplied')
+def test_embedded_database_lifecycle(tmp_path):
+    server = EmbeddedPostgres(os.environ['BUNDLED_POSTGRES_RUNTIME'], tmp_path/'data', Path('sql'))
+    try:
+        dsn = server.start()
+        db = Database(dsn)
+        term = next(t for t in db.terms() if t['name'] == 'Тепло')
+        assert [22, 1] in db.calculate(term['id'], 0, 40, 41, True)['points']
+        with db.connect() as conn, conn.cursor() as cur:
+            cur.execute('SHOW listen_addresses')
+            assert cur.fetchone()[0] == ''
+            cur.execute('SELECT version()')
+            assert cur.fetchone()[0].startswith('PostgreSQL 17.')
+        record = dict(variable_name='Persistent data', range_min=0, range_max=10,
+                      term_name='Peak', type='triangular', params={'a': 0, 'b': 5, 'c': 10})
+        assert db.import_records([record], 'embedded test') == (1, [])
+        server.stop()
+        with pytest.raises(psycopg2.OperationalError):
+            with db.connect():
+                pass
+        server.start()
+        assert any(t['name'] == 'Peak' for t in db.terms())
+        assert oct(server.socket.stat().st_mode & 0o777) == '0o700'
+    finally:
+        server.stop()
+
+
+def test_missing_runtime_preserves_existing_data(tmp_path):
+    storage = tmp_path/'data'
+    storage.mkdir()
+    marker = storage/'keep.txt'
+    marker.write_text('existing data')
+    server = EmbeddedPostgres(tmp_path/'missing-runtime', storage, 'sql')
+    with pytest.raises(RuntimeError, match='отсутствует'):
+        server.start()
+    assert marker.read_text() == 'existing data'
+
+
+def test_incompatible_cluster_is_not_reinitialized(tmp_path):
+    runtime = tmp_path/'runtime'
+    (runtime/'bin').mkdir(parents=True)
+    (runtime/'bin'/'postgres').touch()
+    storage = tmp_path/'storage'
+    data = storage/'postgres17'
+    data.mkdir(parents=True)
+    (data/'PG_VERSION').write_text('18')
+    server = EmbeddedPostgres(runtime, storage, 'sql')
+    with pytest.raises(RuntimeError, match='Данные не изменены'):
+        server.start()
+    assert (data/'PG_VERSION').read_text() == '18'

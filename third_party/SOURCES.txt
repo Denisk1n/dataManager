@@ -10,3 +10,9 @@ libxml2 license: https://github.com/GNOME/libxml2/blob/v2.14.1/Copyright
 
 Only dependencies of postgres, initdb, pg_ctl PL/pgSQL and the built-in Snowball dictionary are copied.
 PostGIS and the Postgres.app GUI are not included.
+
+Windows runtime source: PostgreSQL 17.12-2 Windows x64 binary archive from EDB.
+https://get.enterprisedb.com/postgresql/postgresql-17.12-2-windows-x64-binaries.zip
+SHA-256: 520c8c6f19abb3b31fa83ec5e486e2f769eedd7593d94e60a7cda8a5bfb4df91
+Original EDB server and command-line-tool license files remain inside the bundled runtime.
+Microsoft runtime DLLs used by PostgreSQL are copied from the installed Python/PyQt5 wheels for app-local deployment.

@@ -13,7 +13,7 @@ def test_exports_match(tmp_path):
     csv_file, json_file = tmp_path/'points.csv', tmp_path/'points.json'
     write_points(csv_file, result)
     write_points(json_file, result)
-    assert json.loads(json_file.read_text()) == [result]
+    assert json.loads(json_file.read_text(encoding='utf-8')) == [result]
     with csv_file.open() as stream:
         points = [[float(r['x']), float(r['mu'])] for r in csv.DictReader(stream)]
     assert points == result['points']

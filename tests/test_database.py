@@ -54,7 +54,7 @@ def test_invalid_params(db, kind, params):
 
 
 def test_demo_and_import(db):
-    records = json.loads(Path('examples/mixed.json').read_text())
+    records = json.loads(Path('examples/mixed.json').read_text(encoding='utf-8'))
     accepted, errors = db.import_records(records, 'test mixed')
     assert accepted == 1 and len(errors) == 1 and errors[0][0] == 2
     term = next(t for t in db.terms() if t['name'] == 'Тепло')
@@ -80,7 +80,7 @@ def test_narrow_peak(db):
 
 def test_technical_failure_rolls_back(db):
     before = scalar(db, 'SELECT count(*) FROM import_batches')
-    record = json.loads(Path('examples/temperature.json').read_text())[0]
+    record = json.loads(Path('examples/temperature.json').read_text(encoding='utf-8'))[0]
     with pytest.raises(TypeError):
         db.import_records([record, object()], 'rollback test')
     assert scalar(db, 'SELECT count(*) FROM import_batches') == before
@@ -109,7 +109,7 @@ def test_application_role(db):
         cur.execute('SET LOCAL ROLE fuzzy_app')
         cur.execute("INSERT INTO import_batches(source) VALUES('role test') RETURNING id")
         batch = cur.fetchone()[0]
-        record = json.loads(Path('examples/temperature.json').read_text())[0]
+        record = json.loads(Path('examples/temperature.json').read_text(encoding='utf-8'))[0]
         cur.execute('SELECT import_record(%s,1,%s::jsonb)', (batch, json.dumps(record)))
         assert cur.fetchone()[0] is None
         cur.execute('SELECT count(*) FROM operation_log')

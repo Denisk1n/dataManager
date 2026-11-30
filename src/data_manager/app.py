@@ -313,7 +313,7 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([340, 820])
         self.statusBar().setSizeGripEnabled(False)
-        self.statusBar().showMessage('Готово к работе · Встроенная база на этом Mac' if embedded
+        self.statusBar().showMessage('Готово к работе · Встроенная база на этом компьютере' if embedded
                                      else 'Готово к работе · Расчёт выполняется в PostgreSQL')
         self.variables.currentIndexChanged.connect(self.select_variable)
         self.terms.currentIndexChanged.connect(self.select_term)
@@ -325,7 +325,7 @@ class MainWindow(QMainWindow):
         if self.embedded:
             QMessageBox.information(self, 'Локальная база',
                 'База данных встроена в приложение и запускается автоматически.\n'
-                'Ваши данные сохраняются на этом Mac между запусками.')
+                'Ваши данные сохраняются на этом компьютере между запусками.')
             return
         dialog = ConnectionDialog(self.database.dsn, self)
         if dialog.exec_() == QDialog.Accepted:

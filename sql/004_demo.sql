@@ -13,10 +13,10 @@ SELECT v.id,d.name,d.type,d.params::jsonb
 FROM (VALUES
  ('Скорость автомобиля','Низкая','trapezoidal','{"a":0,"b":0,"c":30,"d":70}'),
  ('Скорость автомобиля','Средняя','triangular','{"a":40,"b":90,"c":140}'),
- ('Скорость автомобиля','Высокая','trapezoidal','{"a":100,"b":150,"c":200,"d":200}'),
+ ('Скорость автомобиля','Высокая','gaussian','{"center":170,"sigma":25}'),
  ('Возраст человека','Молодой','trapezoidal','{"a":0,"b":0,"c":20,"d":35}'),
  ('Возраст человека','Средний','triangular','{"a":25,"b":45,"c":65}'),
- ('Возраст человека','Пожилой','trapezoidal','{"a":55,"b":75,"c":100,"d":100}')
+ ('Возраст человека','Пожилой','gaussian','{"center":85,"sigma":12}')
 ) AS d(variable_name,name,type,params)
 JOIN linguistic_variables v ON v.name=d.variable_name
 ON CONFLICT(variable_id,name) DO NOTHING;

@@ -18,10 +18,13 @@ def test_embedded_database_lifecycle(tmp_path):
         assert [22, 1] in db.calculate(term['id'], 0, 40, 41, True)['points']
         terms = db.terms()
         for variable, names in (
+            ('Температура', {'Холодно', 'Тепло', 'Жарко'}),
             ('Скорость автомобиля', {'Низкая', 'Средняя', 'Высокая'}),
             ('Возраст человека', {'Молодой', 'Средний', 'Пожилой'}),
         ):
-            assert {t['name'] for t in terms if t['variable_name'] == variable} == names
+            selected = [t for t in terms if t['variable_name'] == variable]
+            assert {t['name'] for t in selected} == names
+            assert {t['type'] for t in selected} == {'triangular', 'trapezoidal', 'gaussian'}
         assert not any(t['variable_name'] == 'Проверка импорта 30' for t in terms)
         with db.connect() as conn, conn.cursor() as cur:
             cur.execute('SHOW listen_addresses')
@@ -71,3 +74,30 @@ def test_incompatible_cluster_is_not_reinitialized(tmp_path):
     with pytest.raises(RuntimeError, match='Данные не изменены'):
         server.start()
     assert (data/'PG_VERSION').read_text() == '18'
+
+
+@pytest.mark.skipif(not os.environ.get('BUNDLED_POSTGRES_RUNTIME'), reason='PostgreSQL runtime not supplied')
+def test_starter_assessment_upgrade(tmp_path):
+    server = EmbeddedPostgres(os.environ['BUNDLED_POSTGRES_RUNTIME'], tmp_path/'data', Path('sql'))
+    try:
+        db = Database(server.start())
+        records = [dict(variable_name='Температура', range_min=0, range_max=40,
+                        term_name=name, type='tabular', params={'points': [[0, 0], [40, 1]]})
+                   for name in ('Тепло — 1000 точек', 'Своя оценка')]
+        assert db.import_records(records, 'upgrade test') == (2, [])
+        with db.connect() as conn, conn.cursor() as cur:
+            cur.execute("UPDATE fuzzy_terms SET type='trapezoidal', "
+                        "params='{}'::jsonb || '{\"a\":0,\"b\":20,\"c\":50,\"d\":100}'::jsonb "
+                        "WHERE name IN ('Высокая','Пожилой')")
+            cur.execute("DELETE FROM app_migrations WHERE name='007_starter_assessments.sql'")
+        server.migrate()
+        server.migrate()
+        terms = db.terms()
+        assert not any(t['name'] == 'Тепло — 1000 точек' for t in terms)
+        assert any(t['name'] == 'Своя оценка' for t in terms)
+        for variable in ('Температура', 'Скорость автомобиля', 'Возраст человека'):
+            selected = [t for t in terms if t['variable_name'] == variable and t['name'] != 'Своя оценка']
+            assert len(selected) == 3
+            assert {t['type'] for t in selected} == {'triangular', 'trapezoidal', 'gaussian'}
+    finally:
+        server.stop()

@@ -4,7 +4,7 @@ import shutil
 import psycopg2
 from psycopg2.extensions import make_dsn, parse_dsn
 from PyQt5.QtCore import QProcess, QSettings, QTimer
-from PyQt5.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QLabel,
+from PyQt5.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                             QLineEdit, QPushButton, QSpinBox, QVBoxLayout)
 
 from data_manager.database import Database
@@ -19,18 +19,63 @@ def saved_dsn(settings=None):
     return make_dsn(host=settings.value('database/host', 'localhost'),
                     port=str(settings.value('database/port', 55432)),
                     dbname=settings.value('database/dbname', 'fuzzy_manager'),
-                    user=settings.value('database/user', 'postgres'))
+                    user=settings.value('database/user', 'postgres'),
+                    sslmode=settings.value('database/sslmode', 'prefer'))
+
+
+class DatabaseChoice(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.mode = None
+        self.setWindowTitle('Data Manager — выбор базы данных')
+        self.setMinimumWidth(480)
+        layout = QVBoxLayout(self)
+        description = QLabel('Выберите, где хранить данные и выполнять расчёты.')
+        description.setWordWrap(True)
+        layout.addWidget(description)
+        for mode, title, hint in (
+            ('local', 'Локальная база',
+             'Готова к работе. Запускается автоматически, данные хранятся на этом компьютере.'),
+            ('remote', 'Подключиться к PostgreSQL',
+             'Для существующей базы на сервере или другом компьютере. Нужна схема Data Manager.'),
+        ):
+            button = QPushButton(title)
+            button.clicked.connect(lambda checked=False, value=mode: self.select(value))
+            layout.addWidget(button)
+            label = QLabel(hint)
+            label.setWordWrap(True)
+            layout.addWidget(label)
+        buttons = QDialogButtonBox(QDialogButtonBox.Cancel)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def select(self, mode):
+        self.mode = mode
+        self.accept()
+
+
+def choose_database(parent=None):
+    while True:
+        choice = DatabaseChoice(parent)
+        if choice.exec_() != QDialog.Accepted:
+            return None
+        if choice.mode == 'local':
+            return 'local', None
+        dialog = ConnectionDialog(os.environ.get('DATABASE_URL') or saved_dsn(), parent,
+                                  allow_docker=False)
+        if dialog.exec_() == QDialog.Accepted:
+            return 'remote', dialog.dsn
 
 
 class ConnectionDialog(QDialog):
-    def __init__(self, dsn, parent=None, settings=None):
+    def __init__(self, dsn, parent=None, settings=None, allow_docker=True):
         super().__init__(parent)
         self.settings = settings if settings is not None else connection_settings()
         self.dsn = dsn
         self.setWindowTitle('Подключение к базе данных')
         self.setMinimumWidth(470)
         layout = QVBoxLayout(self)
-        hint = QLabel('Укажите базу PostgreSQL или запустите подготовленную локальную базу.\nПароль используется только в текущем сеансе и не сохраняется.')
+        hint = QLabel('Укажите адрес PostgreSQL и данные доступа.\nВ базе должна быть установлена SQL-схема Data Manager.\nПароль используется только в текущем сеансе и не сохраняется.')
         hint.setWordWrap(True)
         layout.addWidget(hint)
         form = QFormLayout()
@@ -47,10 +92,15 @@ class ConnectionDialog(QDialog):
         self.port.setRange(1, 65535)
         self.port.setValue(int(values.get('port', 5432)))
         form.addRow('Порт', self.port)
+        self.sslmode = QComboBox()
+        self.sslmode.addItems(['prefer', 'require', 'verify-ca', 'verify-full', 'disable', 'allow'])
+        self.sslmode.setCurrentText(values.get('sslmode', 'prefer'))
+        form.addRow('SSL-режим', self.sslmode)
         layout.addLayout(form)
         self.local = QPushButton('Запустить локальную базу')
         self.local.clicked.connect(self.start_local)
         layout.addWidget(self.local)
+        self.local.setVisible(allow_docker)
         self.status = QLabel()
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -74,6 +124,7 @@ class ConnectionDialog(QDialog):
         values = {key: field.text().strip() if key != 'password' else field.text()
                   for key, field in self.fields.items()}
         values['port'] = str(self.port.value())
+        values['sslmode'] = self.sslmode.currentText()
         if not all(values[key] for key in ('host', 'dbname', 'user')):
             self.status.setText('Заполните сервер, базу данных и пользователя.')
             return
@@ -84,11 +135,11 @@ class ConnectionDialog(QDialog):
             with Database(candidate).connect() as connection, connection.cursor() as cursor:
                 cursor.execute('SELECT 1 FROM fuzzy_terms LIMIT 1')
         except psycopg2.OperationalError:
-            self.status.setText('База недоступна. Проверьте сервер, порт, пользователя и пароль. Для локальной базы нажмите кнопку запуска.')
+            self.status.setText('База недоступна. Проверьте сервер, порт, пользователя, пароль и SSL-режим.')
         except psycopg2.Error:
             self.status.setText('Соединение установлено, но таблица оценок недоступна. Проверьте SQL-схему и права пользователя.')
         else:
-            for key in ('host', 'port', 'dbname', 'user'):
+            for key in ('host', 'port', 'dbname', 'user', 'sslmode'):
                 self.settings.setValue('database/'+key, values[key])
             self.settings.sync()
             if self.settings.status() != QSettings.NoError:

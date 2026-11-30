@@ -153,8 +153,6 @@ class MainWindow(QMainWindow):
         header.addLayout(identity)
         header.addStretch()
         for title, action in [('Подключение', self.configure_connection), ('Журнал', self.show_logs), ('Обновить', self.reload), ('Импорт CSV / JSON', self.import_file)]:
-            if embedded and title == 'Подключение':
-                title = 'Локальная база'
             button = QPushButton(title)
             if title.startswith('Импорт'):
                 button.setObjectName('primary')
@@ -322,14 +320,11 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(0, self.reload)
 
     def configure_connection(self):
-        if self.embedded:
-            QMessageBox.information(self, 'Локальная база',
-                'База данных встроена в приложение и запускается автоматически.\n'
-                'Ваши данные сохраняются на этом компьютере между запусками.')
-            return
-        dialog = ConnectionDialog(self.database.dsn, self)
+        dialog = ConnectionDialog(saved_dsn() if self.embedded else self.database.dsn, self,
+                                  allow_docker=not getattr(sys, 'frozen', False))
         if dialog.exec_() == QDialog.Accepted:
             self.database = Database(dialog.dsn)
+            self.embedded = False
             self.reload()
             self.statusBar().showMessage('База подключена · Настройки сохранены')
 

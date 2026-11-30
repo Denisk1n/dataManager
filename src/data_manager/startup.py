@@ -4,6 +4,7 @@ from pathlib import Path
 from PyQt5.QtCore import QLockFile, QStandardPaths, QThread, pyqtSignal
 from PyQt5.QtWidgets import QMessageBox, QProgressDialog
 
+from data_manager.connection import choose_database
 from data_manager.database import Database
 from data_manager.embedded import EmbeddedPostgres
 
@@ -32,6 +33,16 @@ def start_desktop(app, window_class):
     if not app.instance_lock.tryLock(0):
         QMessageBox.information(None, 'Data Manager', 'Приложение уже открыто. Переключитесь на его окно.')
         return False
+    selection = choose_database()
+    if selection is None:
+        app.instance_lock.unlock()
+        return False
+    mode, dsn = selection
+    if mode == 'remote':
+        app.aboutToQuit.connect(app.instance_lock.unlock)
+        app.window = window_class(Database(dsn))
+        app.window.show()
+        return True
     app.server = EmbeddedPostgres(resources/'postgres', storage, resources/'sql')
     app.setQuitOnLastWindowClosed(False)
     app.progress = QProgressDialog('Подготавливаем локальную базу данных…', None, 0, 0)

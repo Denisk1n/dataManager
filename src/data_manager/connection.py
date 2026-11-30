@@ -86,7 +86,7 @@ class ConnectionDialog(QDialog):
         except psycopg2.OperationalError:
             self.status.setText('База недоступна. Проверьте сервер, порт, пользователя и пароль. Для локальной базы нажмите кнопку запуска.')
         except psycopg2.Error:
-            self.status.setText('Соединение установлено, но таблица термов недоступна. Проверьте SQL-схему и права пользователя.')
+            self.status.setText('Соединение установлено, но таблица оценок недоступна. Проверьте SQL-схему и права пользователя.')
         else:
             for key in ('host', 'port', 'dbname', 'user'):
                 self.settings.setValue('database/'+key, values[key])

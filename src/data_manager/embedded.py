@@ -127,7 +127,7 @@ class EmbeddedPostgres:
             connection.autocommit = True
             with connection.cursor() as cursor:
                 cursor.execute('CREATE TABLE IF NOT EXISTS app_migrations (name text PRIMARY KEY, checksum text NOT NULL)')
-                for name in ('001_schema.sql', '002_functions.sql', '003_import.sql', '004_demo.sql'):
+                for name in ('001_schema.sql', '002_functions.sql', '003_import.sql', '004_demo.sql', '006_cleanup_demo.sql'):
                     sql = (self.schema/name).read_text(encoding='utf-8')
                     checksum = hashlib.sha256(sql.encode()).hexdigest()
                     cursor.execute('SELECT checksum FROM app_migrations WHERE name=%s', (name,))

@@ -16,6 +16,13 @@ def test_embedded_database_lifecycle(tmp_path):
         db = Database(dsn)
         term = next(t for t in db.terms() if t['name'] == 'Тепло')
         assert [22, 1] in db.calculate(term['id'], 0, 40, 41, True)['points']
+        terms = db.terms()
+        for variable, names in (
+            ('Скорость автомобиля', {'Низкая', 'Средняя', 'Высокая'}),
+            ('Возраст человека', {'Молодой', 'Средний', 'Пожилой'}),
+        ):
+            assert {t['name'] for t in terms if t['variable_name'] == variable} == names
+        assert not any(t['variable_name'] == 'Проверка импорта 30' for t in terms)
         with db.connect() as conn, conn.cursor() as cur:
             cur.execute('SHOW listen_addresses')
             assert cur.fetchone()[0] == ('127.0.0.1' if os.name == 'nt' else '')

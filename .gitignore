@@ -10,3 +10,5 @@ dist/
 .pgdata/
 .pglog
 outputs/
+.qtcreator/
+*.user
